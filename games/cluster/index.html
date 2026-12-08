@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, height=device-height, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#000000" />
+    <title>Google Docs</title>
+    <link rel="icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" type="image/x-icon" />
+    <link rel="shortcut icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" type="image/x-icon" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/AlexBoops/clustertruck@main/TemplateData/style.css"
+      onerror="this.onerror=null;this.href='https://rawcdn.githack.com/AlexBoops/clustertruck/main/TemplateData/style.css'"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #000000;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+
+      #unity-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        margin: 0;
+        padding: 0;
+        transform: none;
+        background: #000000;
+      }
+
+      #unity-canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        background: #000000;
+        outline: none;
+      }
+
+      #unity-footer {
+        display: none !important;
+      }
+
+      #unity-loading-bar {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: none;
+        z-index: 100;
+        text-align: center;
+      }
+
+      #unity-status {
+        margin-top: 12px;
+        min-width: 220px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: #e2e8f0;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #unity-warning {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: transparent;
+        z-index: 150;
+      }
+
+      #unity-error {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: none;
+        max-width: 80%;
+        padding: 16px 20px;
+        background: #2a1414;
+        border: 1px solid #a33;
+        color: #f4d5d5;
+        font-size: 14px;
+        line-height: 1.5;
+        z-index: 200;
+        border-radius: 8px;
+      }
+
+      #hud-bar {
+        position: fixed !important;
+        top: 12px !important;
+        right: 12px !important;
+        display: flex !important;
+        gap: 8px !important;
+        z-index: 2147483647 !important;
+        opacity: 0.65;
+        transition: opacity 0.2s ease;
+        pointer-events: auto !important;
+      }
+
+      #hud-bar:hover {
+        opacity: 1;
+      }
+
+      .hud-btn {
+        background: rgba(18, 18, 22, 0.92) !important;
+        color: #fff !important;
+        border: 1px solid rgba(250, 204, 21, 0.75) !important;
+        border-radius: 6px !important;
+        padding: 6px 12px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.5px !important;
+        cursor: pointer !important;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .hud-btn:hover {
+        background: #facc15 !important;
+        color: #111 !important;
+        border-color: #facc15 !important;
+      }
+    </style>
+
+    <script>
+      (function () {
+        const DOCS_TITLE = "Google Docs";
+        const DOCS_ICON = "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico";
+
+        function ensureCloak(doc) {
+          const d = doc || document;
+          try {
+            if (d.title !== DOCS_TITLE) d.title = DOCS_TITLE;
+            let link = d.querySelector('link[rel="icon"]');
+            if (!link) {
+              link = d.createElement("link");
+              link.rel = "icon";
+              link.href = DOCS_ICON;
+              (d.head || d.documentElement).appendChild(link);
+            } else if (link.href !== DOCS_ICON) {
+              link.href = DOCS_ICON;
+            }
+          } catch (e) {}
+        }
+
+        function ensureHud() {
+          if (!document.body) return;
+          let hud = document.getElementById("hud-bar");
+          if (!hud) {
+            hud = document.createElement("div");
+            hud.id = "hud-bar";
+            hud.innerHTML =
+              '<button class="hud-btn" id="btn-ab" onclick="openCloakedWindow()">about:blank</button>' +
+              '<button class="hud-btn" id="btn-fs" onclick="toggleFullscreen()">Fullscreen</button>';
+            document.body.appendChild(hud);
+          } else if (hud.parentNode !== document.body || document.body.lastElementChild !== hud) {
+            document.body.appendChild(hud);
+          }
+        }
+
+        ensureCloak(document);
+        window.addEventListener("DOMContentLoaded", () => {
+          ensureCloak(document);
+          ensureHud();
+        });
+        window.addEventListener("load", () => {
+          ensureCloak(document);
+          ensureHud();
+        });
+        setInterval(() => {
+          ensureCloak(document);
+          ensureHud();
+        }, 500);
+      })();
+
+      function openCloakedWindow() {
+        const btn = document.getElementById("btn-ab");
+        const win = window.open("about:blank", "_blank");
+        if (!win || win.closed) {
+          if (btn) {
+            btn.textContent = "Allow Popups!";
+            setTimeout(() => {
+              btn.textContent = "about:blank";
+            }, 3000);
+          }
+          return;
+        }
+
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          clone.querySelectorAll("#hud-bar").forEach((el) => el.remove());
+          win.document.open();
+          win.document.write("<!DOCTYPE html>\n" + clone.outerHTML);
+          win.document.close();
+          win.document.title = "Google Docs";
+        } catch (e) {}
+      }
+
+      function toggleFullscreen() {
+        const target = document.documentElement;
+        if (!document.fullscreenElement) {
+          const req =
+            target.requestFullscreen ||
+            target.webkitRequestFullscreen ||
+            target.mozRequestFullScreen ||
+            target.msRequestFullscreen;
+          if (req) Promise.resolve(req.call(target)).catch(() => {});
+        } else {
+          const exit =
+            document.exitFullscreen ||
+            document.webkitExitFullscreen ||
+            document.mozCancelFullScreen ||
+            document.msExitFullscreen;
+          if (exit) Promise.resolve(exit.call(target)).catch(() => {});
+        }
+      }
+    </script>
+  </head>
+
+  <body>
+    <div id="hud-bar">
+      <button class="hud-btn" id="btn-ab" onclick="openCloakedWindow()">about:blank</button>
+      <button class="hud-btn" id="btn-fs" onclick="toggleFullscreen()">Fullscreen</button>
+    </div>
+
+    <div id="unity-container">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+        <div id="unity-status"></div>
+      </div>
+      <div id="unity-warning"></div>
+      <div id="unity-error"></div>
+    </div>
+
+    <script>
+      (function () {
+        if (window.__clustertruckBooted) return;
+        window.__clustertruckBooted = true;
+
+        const RAW_BASE = "https://raw.githubusercontent.com/AlexBoops/clustertruck/main/";
+        const CDN_BASES = [
+          RAW_BASE,
+          "https://cdn.jsdelivr.net/gh/AlexBoops/clustertruck@main/",
+          "https://rawcdn.githack.com/AlexBoops/clustertruck/main/"
+        ];
+
+        const container = document.querySelector("#unity-container");
+        const canvas = document.querySelector("#unity-canvas");
+        const loadingBar = document.querySelector("#unity-loading-bar");
+        const progressBarFull = document.querySelector("#unity-progress-bar-full");
+        const statusText = document.querySelector("#unity-status");
+        const warningBanner = document.querySelector("#unity-warning");
+        const errorBox = document.querySelector("#unity-error");
+
+        window.mergedBlobUrls = {};
+
+        function showError(msg) {
+          if (loadingBar) loadingBar.style.display = "none";
+          if (errorBox) {
+            errorBox.style.display = "block";
+            errorBox.innerHTML = msg;
+          }
+        }
+
+        function unityShowBanner(msg, type) {
+          function updateBannerVisibility() {
+            warningBanner.style.display = warningBanner.children.length ? "block" : "none";
+          }
+          const div = document.createElement("div");
+          div.innerHTML = msg;
+          warningBanner.appendChild(div);
+          if (type === "error") {
+            div.style = "background: #dc2626; color: #fff; padding: 10px 14px; border-radius: 6px;";
+          } else {
+            if (type === "warning") {
+              div.style = "background: #facc15; color: #111; padding: 10px 14px; border-radius: 6px;";
+            }
+            setTimeout(function () {
+              warningBanner.removeChild(div);
+              updateBannerVisibility();
+            }, 5000);
+          }
+          updateBannerVisibility();
+        }
+
+        function normalizeUrlString(input) {
+          if (typeof input === "string") return input;
+          if (input instanceof URL) return input.href;
+          if (input && typeof input.url === "string") return input.url;
+          return String(input || "");
+        }
+
+        function resolveRepoUrl(rawInput) {
+          const rawUrl = normalizeUrlString(rawInput);
+          if (!rawUrl) return rawUrl;
+          if (/^(blob:|data:)/i.test(rawUrl)) return rawUrl;
+
+          for (const [filename, blobUrl] of Object.entries(window.mergedBlobUrls)) {
+            if (rawUrl.includes(filename)) {
+              return blobUrl;
+            }
+          }
+
+          if (
+            /^(https?:\/\/cdn\.jsdelivr\.net|https?:\/\/rawcdn\.githack\.com|https?:\/\/raw\.githubusercontent\.com|https?:\/\/ssl\.gstatic\.com)/i.test(
+              rawUrl
+            )
+          ) {
+            return rawUrl;
+          }
+
+          const buildIdx = rawUrl.indexOf("Build/");
+          if (buildIdx !== -1) {
+            return RAW_BASE + rawUrl.slice(buildIdx);
+          }
+
+          const saIdx = rawUrl.indexOf("StreamingAssets/");
+          if (saIdx !== -1) {
+            return RAW_BASE + rawUrl.slice(saIdx);
+          }
+
+          const tdIdx = rawUrl.indexOf("TemplateData/");
+          if (tdIdx !== -1) {
+            return RAW_BASE + rawUrl.slice(tdIdx);
+          }
+
+          const previewMatch = rawUrl.match(/https?:\/\/[^/]+\/preview\/[^/]+\/[^/]+\/(.+)$/i);
+          if (previewMatch) {
+            return RAW_BASE + previewMatch[1].replace(/^\/+/, "");
+          }
+
+          const atariMatch = rawUrl.match(/https?:\/\/[^/]*atari-embeds\.googleusercontent\.com\/embeds\/[^/]+\/(.+)$/i);
+          if (atariMatch) {
+            return RAW_BASE + atariMatch[1].replace(/^\/+/, "");
+          }
+
+          if (!/^(https?:\/\/)/i.test(rawUrl)) {
+            return RAW_BASE + rawUrl.replace(/^\.?\//, "");
+          }
+
+          return rawUrl;
+        }
+
+        function extractRelPath(url) {
+          for (const base of CDN_BASES) {
+            if (url.startsWith(base)) return url.slice(base.length);
+          }
+          return null;
+        }
+
+        const baseFetch = window.fetch.bind(window);
+        window.fetch = async function (input, init) {
+          const rawUrl = normalizeUrlString(input);
+          const primaryUrl = resolveRepoUrl(rawUrl);
+          if (/^(blob:|data:)/i.test(primaryUrl)) {
+            return baseFetch(primaryUrl, init);
+          }
+
+          const nextInit = Object.assign({}, init || {}, { credentials: "omit" });
+          delete nextInit.integrity;
+
+          const relPath = extractRelPath(primaryUrl);
+          if (relPath) {
+            let lastErr;
+            for (const base of CDN_BASES) {
+              const targetUrl = base + relPath;
+              try {
+                const res = await baseFetch(targetUrl, nextInit);
+                if (res.ok) return res;
+                lastErr = new Error(`HTTP ${res.status} for ${targetUrl}`);
+              } catch (e) {
+                lastErr = e;
+              }
+            }
+            if (lastErr) throw lastErr;
+          }
+
+          return baseFetch(primaryUrl, nextInit);
+        };
+
+        const origXhrOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+          this.withCredentials = false;
+          return origXhrOpen.call(this, method, resolveRepoUrl(url), ...rest);
+        };
+
+        async function fetchExactPart(relPath, onBytes) {
+          let lastErr;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const url = RAW_BASE + relPath;
+            let chunkBytesReported = 0;
+            try {
+              const res = await baseFetch(url, { credentials: "omit" });
+              if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+
+              if (!res.body || !res.body.getReader) {
+                const buf = await res.arrayBuffer();
+                if (onBytes) onBytes(buf.byteLength);
+                return new Uint8Array(buf);
+              }
+
+              const reader = res.body.getReader();
+              const chunks = [];
+              let total = 0;
+              while (true) {
+                const step = await reader.read();
+                if (step.done) break;
+                chunks.push(step.value);
+                total += step.value.length;
+                chunkBytesReported += step.value.length;
+                if (onBytes) onBytes(step.value.length);
+              }
+
+              const out = new Uint8Array(total);
+              let offset = 0;
+              for (let i = 0; i < chunks.length; i++) {
+                out.set(chunks[i], offset);
+                offset += chunks[i].length;
+              }
+              return out;
+            } catch (err) {
+              if (onBytes && chunkBytesReported > 0) onBytes(-chunkBytesReported);
+              lastErr = err;
+            }
+          }
+          throw lastErr;
+        }
+
+        function getParts(baseRelPath, count) {
+          return Array.from({ length: count }, (_, i) => `${baseRelPath}.part${i + 1}`);
+        }
+
+        async function mergeExactParts(baseRelPath, count, mimeType, label, onBytes, onPartDone) {
+          const partPaths = getParts(baseRelPath, count);
+          const buffers = new Array(partPaths.length);
+          await Promise.all(
+            partPaths.map(async (partPath, idx) => {
+              buffers[idx] = await fetchExactPart(partPath, onBytes);
+              if (onPartDone) onPartDone(label);
+            })
+          );
+          const blob = new Blob(buffers, { type: mimeType });
+          return URL.createObjectURL(blob);
+        }
+
+        function loadScriptSequential(relPath) {
+          return new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = "https://cdn.jsdelivr.net/gh/AlexBoops/clustertruck@main/" + relPath;
+            s.onload = resolve;
+            s.onerror = () => {
+              const fb = document.createElement("script");
+              fb.src = "https://rawcdn.githack.com/AlexBoops/clustertruck/main/" + relPath;
+              fb.onload = resolve;
+              fb.onerror = () => reject(new Error("Failed to load " + relPath));
+              document.body.appendChild(fb);
+            };
+            document.body.appendChild(s);
+          });
+        }
+
+        async function boot() {
+          loadingBar.style.display = "block";
+          statusText.textContent = "Downloading game files...";
+
+          const DATA_PARTS = 6;
+          const WASM_PARTS = 5;
+          const EXPECTED_TOTAL_BYTES = 187500000;
+          let loadedBytes = 0;
+          let completedParts = 0;
+          const totalParts = DATA_PARTS + WASM_PARTS;
+
+          function onBytes(n) {
+            loadedBytes = Math.max(0, loadedBytes + n);
+            const frac = Math.min(loadedBytes / EXPECTED_TOTAL_BYTES, 1);
+            progressBarFull.style.width = (frac * 90).toFixed(1) + "%";
+          }
+
+          function onPartDone(label) {
+            completedParts++;
+            const mb = (loadedBytes / (1024 * 1024)).toFixed(1);
+            statusText.textContent = `Downloading ${label}... (${completedParts}/${totalParts} · ${mb} MB)`;
+          }
+
+          const [, resolvedData, resolvedWasm] = await Promise.all([
+            loadScriptSequential("Build/ClusterTruckWEB.loader.js"),
+            mergeExactParts("Build/ClusterTruckWEB.data", DATA_PARTS, "application/octet-stream", "game data", onBytes, onPartDone),
+            mergeExactParts("Build/ClusterTruckWEB.wasm", WASM_PARTS, "application/wasm", "engine", onBytes, onPartDone)
+          ]);
+
+          window.mergedBlobUrls["ClusterTruckWEB.data"] = resolvedData;
+          window.mergedBlobUrls["ClusterTruckWEB.wasm"] = resolvedWasm;
+
+          statusText.textContent = "Starting...";
+
+          const config = {
+            dataUrl: resolvedData,
+            frameworkUrl: "https://cdn.jsdelivr.net/gh/AlexBoops/clustertruck@main/Build/ClusterTruckWEB.framework.js",
+            codeUrl: resolvedWasm,
+            streamingAssetsUrl: RAW_BASE + "StreamingAssets",
+            companyName: "Landfall",
+            productName: "Clustertruck",
+            productVersion: "1.0",
+            showBanner: unityShowBanner
+          };
+
+          if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+            container.className = "unity-mobile";
+            canvas.className = "unity-mobile";
+          }
+
+          const unityInstance = await createUnityInstance(canvas, config, function (progress) {
+            progressBarFull.style.width = (90 + progress * 10).toFixed(1) + "%";
+            statusText.textContent = `Initializing... ${Math.round(90 + progress * 10)}%`;
+          });
+
+          window.unityInstance = unityInstance;
+          loadingBar.style.display = "none";
+
+          URL.revokeObjectURL(resolvedData);
+          URL.revokeObjectURL(resolvedWasm);
+
+          window.addEventListener("keydown", function (e) {
+            if (e.key === "F" || e.key === "f") {
+              if (e.target === document.body || e.target === canvas) {
+                unityInstance.SetFullscreen(1);
+              }
+            }
+          });
+        }
+
+        boot().catch(function (err) {
+          showError("<b>Failed to start.</b><br>" + (err && err.message ? err.message : err));
+          console.error(err);
+        });
+      })();
+    </script>
+  </body>
+</html>
