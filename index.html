@@ -1764,7 +1764,7 @@ main { position: relative; z-index: 1; }
         <span class="paper__kicker"><i></i> Common room</span>
         <h3>Talk to the other users</h3>
         <p>Real-Time chat for people who use this site.</p>
-        <a class="btn btn--primary" id="chat-btn" href="https://underground-chat-tt3v.onrender.com" data-magnetic>Join the chat <span class="arrow">↗</span></a>
+        <a class="btn btn--primary" id="chat-btn" href="https://underground-chat-tt3v.onrender.com/channels/@me" target="_blank" rel="noopener" data-magnetic>Join the chat <span class="arrow">↗</span></a>
       </section>
 
       <section class="paper p--5" data-reveal>
@@ -2462,31 +2462,7 @@ main { position: relative; z-index: 1; }
      Blank tab — opens about:blank with the site framed inside
      ------------------------------------------------------------ */
   const blankBtn = document.getElementById('blank-btn');
-  const chatBtn = document.getElementById('chat-btn');
-  if (chatBtn) {
-    chatBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      const chatUrl = 'https://underground-chat-tt3v.onrender.com/channels/@me';
-      const tab = window.open('about:blank', '_blank');
-      if (!tab) { toast('Allow pop-ups to open the chat'); return; }
-
-      const shell =
-        '<!doctype html><html><head><meta charset="utf-8">' +
-        '<title>Chat</title>' +
-        '<style>html,body{margin:0;height:100%;overflow:hidden;background:#0a0812}' +
-        'iframe{display:block;width:100vw;height:100vh;border:0;background:#0a0812}</style>' +
-        '</head><body><iframe src="' + chatUrl + '" ' +
-        'allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe></body></html>';
-
-      try {
-        tab.document.open();
-        tab.document.write(shell);
-        tab.document.close();
-      } catch (err) {
-        tab.location.replace(chatUrl);
-      }
-    });
-  }
+  // The Join the chat link opens the real chat URL directly (no about:blank wrapper).
   if (blankBtn) {
     blankBtn.addEventListener('click', () => {
       const url = window.location.href;
